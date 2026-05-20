@@ -10,12 +10,47 @@ import cors from "cors";
 
 config(); //process.env
 
+// Validate required environment variables
+const requiredEnvVars = ["DB_URL", "PORT", "JWT_SECRET"];
+const missingEnvVars = requiredEnvVars.filter((varName) => !process.env[varName]);
+
+if (missingEnvVars.length > 0) {
+  console.error("======================================================================");
+  console.error("❌ CRITICAL ERROR: Missing Required Environment Variables!");
+  console.error(`Missing: ${missingEnvVars.join(", ")}`);
+  console.error("----------------------------------------------------------------------");
+  console.error("👉 For Local Development:");
+  console.error("   1. Create a '.env' file in the 'backend' directory.");
+  console.error("   2. Copy the template from 'backend/.env.example'.");
+  console.error("   3. Populate the variables (especially DB_URL and PORT).");
+  console.error("----------------------------------------------------------------------");
+  console.error("👉 For Render Deployment:");
+  console.error("   1. Go to your Render Dashboard.");
+  console.error("   2. Select your Web Service.");
+  console.error("   3. Go to the 'Environment' tab.");
+  console.error("   4. Add the following Environment Variables:");
+  missingEnvVars.forEach((varName) => {
+    let exampleVal = "value";
+    if (varName === 'PORT') exampleVal = '4000';
+    else if (varName === 'DB_URL') exampleVal = 'mongodb+srv://username:password@cluster.mongodb.net/blogapp';
+    else if (varName === 'JWT_SECRET') exampleVal = 'super_secure_random_secret_key';
+    console.error(`      - Key: ${varName} (e.g. ${exampleVal})`);
+  });
+  console.error("======================================================================");
+  
+  // Wait 100ms to allow logs to flush to output streams before exiting
+  setTimeout(() => {
+    process.exit(1);
+  }, 100);
+}
+
+
 //Create express application
 const app = exp();
 app.set("trust proxy", 1);
 app.use(
   cors({
-    origin: "https://blogappcapstoneatp.vercel.app",
+    origin: process.env.FRONTEND_URL || "https://capstone-roan-nu.vercel.app",
     credentials: true,
   })
 );
@@ -39,7 +74,12 @@ const connectDB = async () => {
     //start http server
     app.listen(process.env.PORT, () => console.log(`server started on port ${process.env.PORT}`));
   } catch (err) {
-    console.log("Err in DB connection", err);
+    console.error("❌ DB Connection Error:", err);
+    
+    // Wait 100ms to allow logs to flush to output streams before exiting
+    setTimeout(() => {
+      process.exit(1);
+    }, 100);
   }
 };
 
